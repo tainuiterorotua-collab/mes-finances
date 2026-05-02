@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <title>Mes Finances</title>
+  <style>
+    :root{
+      --bg:#f3f6fb;--card:#fff;--txt:#172033;--muted:#667085;--primary:#2563eb;
+      --green:#16a34a;--red:#dc2626;--orange:#f59e0b;--blue:#2563eb;--border:#e5e7eb;
+      --shadow:0 15px 35px rgba(15,23,42,.08);--radius:18px
+    }
+    [data-theme="dark"]{
+      --bg:#0f172a;--card:#111827;--txt:#f9fafb;--muted:#9ca3af;--border:#263247;--shadow:0 15px 35px rgba(0,0,0,.25)
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+    .app{max-width:1200px;margin:auto;padding:18px}
+    header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:18px}
+    h1{margin:0;font-size:clamp(26px,4vw,42px)}
+    p{color:var(--muted)}
+    .toolbar,.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap}
+    button,.filebtn{border:0;border-radius:999px;padding:11px 14px;font-weight:700;cursor:pointer;background:var(--primary);color:white}
+    .secondary{background:var(--card);color:var(--txt);border:1px solid var(--border)}
+    .danger{background:var(--red)}
+    .success{background:var(--green)}
+    .tabs{overflow-x:auto;margin-bottom:15px}
+    .tab{background:var(--card);color:var(--muted);border:1px solid var(--border);white-space:nowrap}
+    .tab.active{background:var(--primary);color:white}
+    .section{display:none}.section.active{display:block}
+    .grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+    .metric small{color:var(--muted)}.metric b{display:block;font-size:26px;margin:12px 0}
+    .green{color:var(--green)}.red{color:var(--red)}.orange{color:var(--orange)}.blue{color:var(--blue)}
+    form{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    label{display:grid;gap:6px;color:var(--muted);font-weight:700;font-size:14px}
+    input,select,textarea{width:100%;padding:12px;border-radius:13px;border:1px solid var(--border);background:var(--bg);color:var(--txt);font:inherit}
+    textarea{min-height:46px}.full{grid-column:1/-1}
+    table{width:100%;border-collapse:collapse;min-width:720px}
+    th,td{padding:11px;border-bottom:1px solid var(--border);text-align:left}
+    th{font-size:12px;color:var(--muted);text-transform:uppercase}.wrap{overflow-x:auto}
+    .pill{background:rgba(37,99,235,.12);color:var(--primary);padding:5px 9px;border-radius:999px;font-size:12px;font-weight:700}
+    .pill-green{background:rgba(22,163,74,.13);color:var(--green)}
+    .pill-blue{background:rgba(37,99,235,.14);color:var(--blue)}
+    .pill-normal{background:var(--bg);color:var(--txt)}
+    .charge-row-green{border-left:5px solid var(--green)}
+    .charge-row-blue{border-left:5px solid var(--blue)}
+    .charge-row-normal{border-left:5px solid var(--border)}
+    .alert{padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--border);margin-bottom:8px}
+    .alert.red{border-color:#ef4444;color:var(--red)}.alert.green{border-color:#22c55e;color:var(--green)}
+    canvas{width:100%;height:260px}.hidden{display:none}
+    .progress{height:13px;background:var(--bg);border-radius:999px;overflow:hidden}.bar{height:100%;background:var(--green);width:0}
+    .note{font-size:13px;color:var(--muted);margin-top:8px}
+    @media(max-width:850px){header{flex-direction:column}.g4,.g2,form{grid-template-columns:1fr}.app{padding:12px}table{min-width:650px}}
+  
+    /* Optimisation spéciale téléphone */
+    body{padding-bottom:88px}
+    .app{padding:12px 10px}
+    header{
+      flex-direction:column;
+      background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(22,163,74,.08));
+      border:1px solid var(--border);
+      border-radius:22px;
+      padding:14px;
+      box-shadow:var(--shadow);
+    }
+    header h1{font-size:28px}
+    header p{margin:6px 0 10px;font-size:14px}
+    header label{max-width:100%!important}
+    .toolbar{
+      width:100%;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+    }
+    .toolbar button,.toolbar .filebtn{width:100%;padding:12px 10px;font-size:13px}
+    .tabs{
+      position:fixed;
+      left:0;right:0;bottom:0;
+      z-index:50;
+      background:var(--card);
+      border-top:1px solid var(--border);
+      box-shadow:0 -10px 25px rgba(15,23,42,.12);
+      margin:0;
+      padding:8px 8px 10px;
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:6px;
+      overflow:visible;
+    }
+    .tab{
+      border-radius:14px;
+      padding:9px 4px;
+      font-size:11px;
+      min-height:48px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      white-space:normal;
+      line-height:1.1;
+    }
+    .grid,.g4,.g2{grid-template-columns:1fr!important}
+    .card{border-radius:20px;padding:15px;margin-bottom:12px}
+    .metric b{font-size:30px}
+    form{grid-template-columns:1fr!important}
+    input,select,textarea{font-size:16px;padding:14px;border-radius:15px}
+    button,.filebtn{min-height:44px}
+    .wrap{overflow-x:visible}
+    table{min-width:0;width:100%}
+    thead, table tr:first-child{display:none}
+    table,tbody,tr,td{display:block}
+    tr{
+      background:var(--bg);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:10px;
+      margin-bottom:10px;
+    }
+    td{
+      border:0;
+      padding:7px 4px;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:flex-start;
+    }
+    td::before{
+      content:attr(data-label);
+      color:var(--muted);
+      font-weight:700;
+      font-size:12px;
+      min-width:88px;
+    }
+    .actions{justify-content:flex-end}
+    .actions button{padding:8px 10px;font-size:12px}
+    canvas{height:220px}
+    .note{font-size:13px;line-height:1.4}
+    @media(min-width:900px){
+      body{padding-bottom:0}
+      .app{max-width:900px}
+      .tabs{
+        position:static;
+        display:flex;
+        overflow-x:auto;
+        border:0;
+        box-shadow:none;
+        padding:0 0 10px;
+        background:transparent;
+      }
+      .tab{white-space:nowrap;font-size:14px;padding:11px 14px;min-height:auto}
+    }
+
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>📱 Gestion Finances Mobile</h1>
+      <p>Version téléphone : revenus, charges fixes, dépenses, budget et épargne.</p>
+      <label style="max-width:260px;margin-top:10px">Mois affiché dans le tableau de bord<input id="selectedMonth" type="month" onchange="data.selectedMonth=this.value;save()"></label>
+    </div>
+    <div class="toolbar">
+      <button class="secondary" onclick="toggleTheme()">🌓 Mode</button>
+      <button class="secondary" onclick="exportData()">⬇️ Export JSON</button>
+      <label class="filebtn secondary" for="importFile">⬆️ Import JSON</label>
+      <input class="hidden" id="importFile" type="file" accept=".json" onchange="importData(event)">
+      <button class="danger" onclick="resetData()">🗑️ Reset</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" onclick="tab('dashboard',this)">📊<br>Accueil</button>
+    <button class="tab" onclick="tab('revenus',this)">💰<br>Revenus</button>
+    <button class="tab" onclick="tab('charges',this)">📌<br>Fixes</button>
+    <button class="tab" onclick="tab('depenses',this)">💸<br>Dépenses</button>
+    <button class="tab" onclick="tab('budget',this)">🧭<br>Budget</button>
+    <button class="tab" onclick="tab('epargne',this)">🏦<br>Épargne</button>
+    <button class="tab" onclick="tab('historique',this)">🧾<br>Historique</button>
+  </nav>
+
+  <section id="dashboard" class="section active">
+    <div id="alerts"></div>
+    <div class="grid g4">
+      <div class="card metric"><small>Revenus du mois</small><b class="green" id="incomeM">0 F</b><small>Entrées totales</small></div>
+      <div class="card metric"><small>Dépenses + charges</small><b class="red" id="expenseM">0 F</b><small>Sorties hors épargne</small></div>
+      <div class="card metric"><small>Solde restant</small><b id="balanceM">0 F</b><small>Après dépenses et charges</small></div>
+      <div class="card metric"><small>Épargne prévue</small><b class="orange" id="savingM">0 F</b><small>Objectif ou ligne Épargne</small></div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3>Dépenses par catégorie</h3><canvas id="catChart"></canvas></div>
+      <div class="card"><h3>Revenus vs Sorties</h3><canvas id="compareChart"></canvas></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Dernières transactions</h3><div class="wrap"><table id="latest"></table></div></div>
+  </section>
+
+  <section id="revenus" class="section">
+    <div class="grid g2">
+      <div class="card">
+        <h2>Ajouter un revenu</h2>
+        <form id="incomeForm">
+          <input type="hidden" id="incomeId">
+          <label>Nom<input id="incomeName" required placeholder="Salaire principal"></label>
+          <label>Montant<input id="incomeAmount" type="number" required min="0"></label>
+          <label>Date<input id="incomeDate" type="date" required></label>
+          <label>Catégorie<select id="incomeCategory"><option>Salaire 1</option><option>Salaire 2</option><option>Activités annexes</option><option>Autres revenus</option></select></label>
+          <label class="full">Commentaire<textarea id="incomeNote"></textarea></label>
+          <button class="success full">Enregistrer</button>
+        </form>
+      </div>
+      <div class="card"><h2>Liste revenus</h2><div class="wrap"><table id="incomeTable"></table></div></div>
+    </div>
+  </section>
+
+  <section id="charges" class="section">
+    <div class="card">
+      <h2>Charges fixes mensuelles</h2>
+      <p class="note">Ces montants sont comptés automatiquement tous les mois. EDT et Location voiture sont en bleu. Les autres charges fixes sont en vert. Épargne reste en couleur normale.</p>
+      <div class="wrap"><table id="fixedChargesTable"></table></div>
+    </div>
+  </section>
+
+  <section id="depenses" class="section">
+    <div class="grid g2">
+      <div class="card">
+        <h2>Ajouter une dépense variable</h2>
+        <form id="expenseForm">
+          <input type="hidden" id="expenseId">
+          <label>Nom<input id="expenseName" required placeholder="Courses, essence, sortie..."></label>
+          <label>Montant<input id="expenseAmount" type="number" required min="0"></label>
+          <label>Date<input id="expenseDate" type="date" required></label>
+          <label>Catégorie<select id="expenseCategory"></select></label>
+          <label>Type<select id="expenseType"><option value="aleatoire">Aléatoire</option><option value="fixe">Fixe ponctuelle</option></select></label>
+          <label>Paiement<select id="expensePayment"><option>Carte</option><option>Espèces</option><option>Virement</option><option>Prélèvement</option><option>Chèque</option></select></label>
+          <label class="full">Commentaire<textarea id="expenseNote"></textarea></label>
+          <button class="success full">Enregistrer</button>
+        </form>
+      </div>
+      <div class="card"><h2>Liste dépenses variables</h2><div class="wrap"><table id="expenseTable"></table></div></div>
+    </div>
+  </section>
+
+  <section id="budget" class="section">
+    <div class="grid g2">
+      <div class="card"><h2>Budget mensuel du mois sélectionné</h2><div id="budgetSummary"></div></div>
+      <div class="card"><h2>Budget par catégorie</h2><form id="budgetForm"></form></div>
+    </div>
+  </section>
+
+  <section id="epargne" class="section">
+    <div class="grid g2">
+      <div class="card">
+        <h2>Paramètres épargne</h2>
+        <form id="savingForm">
+          <label>Objectif mensuel<input id="monthlyGoal" type="number" min="0"></label>
+          <label>% automatique<input id="savingPercent" type="number" min="0" max="100"></label>
+          <label>Objectif global<input id="globalGoal" type="number" min="0"></label>
+          <label>Épargne actuelle<input id="currentSaving" type="number" min="0"></label>
+          <button class="success full">Mettre à jour</button>
+        </form>
+      </div>
+      <div class="card"><h2>Progression</h2><div id="savingSummary"></div></div>
+    </div>
+  </section>
+
+  <section id="historique" class="section">
+    <div class="card"><h2>Historique complet</h2><div class="wrap"><table id="history"></table></div></div>
+  </section>
+</div>
+
+<script>
+const KEY="mes_finances_data_v1";
+const today=new Date().toISOString().slice(0,10), month=today.slice(0,7);
+const budgetCats=["Courses","Voiture","Sortie","Santé"];
+const fixedChargeNames=["Internet","Téléphone","EDT","Prêts","Location voiture","Imprimante","Mutuelle","Netflix","Epargne"];
+
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2)}
+function chargeColor(name){
+  if(name==="EDT" || name==="Location voiture") return "blue";
+  if(name==="Epargne") return "normal";
+  return "green";
+}
+function defaultFixedCharges(){
+  return fixedChargeNames.map(name=>({id:id(),name,amount:0,active:true,color:chargeColor(name)}));
+}
+const sample={
+  theme:"light", selectedMonth: month, categories:budgetCats,
+  incomes:[
+    {id:id(),name:"Salaire 1",amount:260000,date:month+"-01",category:"Salaire 1",note:"Exemple"},
+    {id:id(),name:"Salaire 2",amount:120000,date:month+"-05",category:"Salaire 2",note:"Exemple"},
+    {id:id(),name:"Activité annexe",amount:45000,date:month+"-12",category:"Activités annexes",note:"Exemple"}
+  ],
+  expenses:[
+    {id:id(),name:"Courses alimentaires",amount:38000,date:month+"-08",category:"Courses",type:"aleatoire",payment:"Carte",note:"Exemple"},
+    {id:id(),name:"Essence",amount:12000,date:month+"-15",category:"Voiture",type:"aleatoire",payment:"Carte",note:"Exemple"},
+    {id:id(),name:"Pharmacie",amount:4500,date:month+"-18",category:"Santé",type:"aleatoire",payment:"Carte",note:"Exemple"}
+  ],
+  fixedCharges: defaultFixedCharges(),
+  savings:{monthlyGoal:50000,percent:10,globalGoal:1000000,current:180000},
+  budgets:{"Courses":60000,"Voiture":40000,"Sortie":25000,"Santé":20000}
+};
+
+let data=JSON.parse(localStorage.getItem(KEY)||JSON.stringify(sample));
+migrateData();
+
+function migrateData(){
+  if(!data.selectedMonth) data.selectedMonth=month;
+  data.categories=budgetCats;
+  if(!data.budgets) data.budgets={};
+  budgetCats.forEach(c=>{ if(data.budgets[c]===undefined) data.budgets[c]=0; });
+  Object.keys(data.budgets).forEach(c=>{ if(!budgetCats.includes(c)) delete data.budgets[c]; });
+  if(!data.fixedCharges) data.fixedCharges=defaultFixedCharges();
+  fixedChargeNames.forEach(name=>{
+    if(!data.fixedCharges.some(c=>c.name===name)){
+      data.fixedCharges.push({id:id(),name,amount:0,active:true,color:chargeColor(name)});
+    }
+  });
+  data.fixedCharges=data.fixedCharges
+    .filter(c=>fixedChargeNames.includes(c.name))
+    .sort((a,b)=>fixedChargeNames.indexOf(a.name)-fixedChargeNames.indexOf(b.name))
+    .map(c=>({...c,color:chargeColor(c.name),active:c.active!==false}));
+  if(!data.savings) data.savings={monthlyGoal:0,percent:0,globalGoal:0,current:0};
+}
+function money(n){return Number(n||0).toLocaleString("fr-FR")+" F"}
+function save(){migrateData();localStorage.setItem(KEY,JSON.stringify(data));render()}
+function tab(name,btn){document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));document.getElementById(name).classList.add("active");btn.classList.add("active");setTimeout(charts,50)}
+function toggleTheme(){data.theme=data.theme==="dark"?"light":"dark";save()}
+function monthOnly(a){const m=data.selectedMonth||new Date().toISOString().slice(0,7);return a.filter(x=>x.date&&x.date.slice(0,7)===m)}
+function sum(a){return a.reduce((t,x)=>t+Number(x.amount||0),0)}
+function activeFixedCharges(){return data.fixedCharges.filter(c=>c.active!==false)}
+function fixedChargesExpenseTotal(){return sum(activeFixedCharges().filter(c=>c.name!=="Epargne"))}
+function fixedSavingAmount(){const e=activeFixedCharges().find(c=>c.name==="Epargne");return e ? Number(e.amount||0) : 0}
+function stats(){
+  const inc=monthOnly(data.incomes), exp=monthOnly(data.expenses), ti=sum(inc);
+  const variableExpense=sum(exp);
+  const fixedCharges=fixedChargesExpenseTotal();
+  const te=variableExpense+fixedCharges;
+  const fixed=sum(exp.filter(e=>e.type==="fixe"))+fixedCharges;
+  const random=sum(exp.filter(e=>e.type==="aleatoire"));
+  const savingByPercent=ti*Number(data.savings.percent||0)/100;
+  const sav=Math.max(Number(data.savings.monthlyGoal||0),savingByPercent,fixedSavingAmount());
+  const bal=ti-te, after=bal-sav;
+  const d=new Date(), last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(), days=Math.max(1,last-d.getDate()+1);
+  return{inc,exp,ti,te,fixed,random,sav,bal,after,days,daily:after/days,variableExpense,fixedCharges}
+}
+
+function labelMobileTables(){
+  document.querySelectorAll("table").forEach(table=>{
+    const headers=[...table.querySelectorAll("tr:first-child th")].map(th=>th.textContent.trim());
+    table.querySelectorAll("tr").forEach((tr,i)=>{
+      if(i===0)return;
+      [...tr.children].forEach((td,idx)=>td.setAttribute("data-label", headers[idx]||""));
+    });
+  });
+}
+
+function render(){
+  document.documentElement.dataset.theme=data.theme||"light";
+  selectedMonth.value=data.selectedMonth||month;
+  incomeDate.value ||= today; expenseDate.value ||= today;
+  expenseCategory.innerHTML=data.categories.map(c=>`<option>${c}</option>`).join("");
+  const s=stats();
+  incomeM.textContent=money(s.ti); expenseM.textContent=money(s.te); savingM.textContent=money(s.sav); balanceM.textContent=money(s.bal);
+  balanceM.className=s.bal>=0?"green":"red";
+  alerts.innerHTML=makeAlerts(s);
+  renderFixedCharges();
+  renderTables();
+  budgetSummary.innerHTML=`<div class="alert">Revenus totaux : <b>${money(s.ti)}</b></div>
+  <div class="alert">Charges fixes mensuelles hors épargne : <b>${money(s.fixedCharges)}</b></div>
+  <div class="alert">Dépenses variables : <b>${money(s.variableExpense)}</b></div>
+  <div class="alert">Total sorties hors épargne : <b>${money(s.te)}</b></div>
+  <div class="alert">Solde disponible avant épargne : <b>${money(s.bal)}</b></div>
+  <div class="alert">Épargne prévue : <b>${money(s.sav)}</b></div>
+  <div class="alert">Budget après épargne : <b>${money(s.after)}</b></div>
+  <div class="alert">Budget journalier restant sur ${s.days} jours : <b>${money(s.daily)}</b></div>`;
+  budgetForm.innerHTML=data.categories.map(c=>`<label>${c}<input type="number" value="${data.budgets[c]||0}" onchange="data.budgets['${c}']=Number(this.value);save()"></label>`).join("");
+  monthlyGoal.value=data.savings.monthlyGoal||0; savingPercent.value=data.savings.percent||0; globalGoal.value=data.savings.globalGoal||0; currentSaving.value=data.savings.current||0;
+  const prog=data.savings.globalGoal?Math.min(100,data.savings.current/data.savings.globalGoal*100):0;
+  savingSummary.innerHTML=`<div class="alert">À épargner ce mois-ci : <b>${money(s.sav)}</b></div>
+  <div class="alert">Épargne fixe mensuelle saisie : <b>${money(fixedSavingAmount())}</b></div>
+  <div class="alert">Épargne actuelle : <b>${money(data.savings.current)}</b></div>
+  <div class="progress"><div class="bar" style="width:${prog}%"></div></div>
+  <p><b>${prog.toFixed(1)}%</b> de l’objectif atteint.</p>
+  <div class="alert">Reste à épargner : <b>${money(Math.max(0,data.savings.globalGoal-data.savings.current))}</b></div>`;
+  labelMobileTables();
+  setTimeout(charts,50);
+}
+function makeAlerts(s){
+  let out=[];
+  if(s.after<0)out.push(`<div class="alert red">⚠️ Ton solde ne couvre pas tes charges + ton objectif d’épargne.</div>`);
+  for(const c of data.categories){
+    let spent=sum(s.exp.filter(e=>e.category===c)), b=Number(data.budgets[c]||0);
+    if(b>0&&spent>b)out.push(`<div class="alert red">🚨 Budget ${c} dépassé : ${money(spent)} / ${money(b)}</div>`);
+  }
+  if(!out.length)out.push(`<div class="alert green">✅ Aucune alerte pour le mois sélectionné.</div>`);
+  return out.join("")
+}
+function renderFixedCharges(){
+  fixedChargesTable.innerHTML=`<tr><th>Charge</th><th>Couleur</th><th>Montant mensuel</th><th>Active</th></tr>`+
+  data.fixedCharges.map(c=>{
+    const pillClass=c.color==="blue"?"pill-blue":c.color==="green"?"pill-green":"pill-normal";
+    return `<tr class="charge-row-${c.color}">
+      <td><b>${c.name}</b></td>
+      <td><span class="pill ${pillClass}">${c.color==="blue"?"Bleu":c.color==="green"?"Vert":"Normal"}</span></td>
+      <td><input type="number" min="0" value="${c.amount||0}" onchange="updateFixedCharge('${c.name}','amount',this.value)"></td>
+      <td><select onchange="updateFixedCharge('${c.name}','active',this.value)"><option value="true" ${c.active!==false?"selected":""}>Oui</option><option value="false" ${c.active===false?"selected":""}>Non</option></select></td>
+    </tr>`
+  }).join("");
+}
+function updateFixedCharge(name,field,value){
+  const c=data.fixedCharges.find(x=>x.name===name);
+  if(!c)return;
+  if(field==="amount") c.amount=Number(value||0);
+  if(field==="active") c.active=value==="true";
+  save();
+}
+function rows(items,type){
+  if(!items.length)return `<tr><td colspan="6">Aucune donnée</td></tr>`;
+  return items.map(x=>`<tr><td>${x.date||"Mensuel"}</td><td><b>${x.name}</b><br><small>${x.note||""}</small></td><td><span class="pill">${x.category||"Charge fixe"}</span></td><td>${x.type||"revenu"}</td><td><b>${money(x.amount)}</b></td><td class="actions">${x.recurring ? "" : `<button class="secondary" onclick="editItem('${type}', '${x.id}')">Modifier</button><button class="danger" onclick="delItem('${type}', '${x.id}')">Supprimer</button>`}</td></tr>`).join("")
+}
+function renderTables(){
+  const inc=[...data.incomes].sort((a,b)=>b.date.localeCompare(a.date)), exp=[...data.expenses].sort((a,b)=>b.date.localeCompare(a.date));
+  const charges=activeFixedCharges().filter(c=>c.name!=="Epargne").map(c=>({id:c.id,name:c.name,amount:c.amount,date:"Mensuel",category:"Charge fixe",type:"charge fixe",note:"Automatique chaque mois",recurring:true}));
+  const all=[...inc.map(x=>({...x,type:"revenu"})),...charges,...exp].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  incomeTable.innerHTML=`<tr><th>Date</th><th>Nom</th><th>Catégorie</th><th>Type</th><th>Montant</th><th>Actions</th></tr>`+rows(inc,"income");
+  expenseTable.innerHTML=`<tr><th>Date</th><th>Nom</th><th>Catégorie</th><th>Type</th><th>Montant</th><th>Actions</th></tr>`+rows(exp,"expense");
+  history.innerHTML=`<tr><th>Date</th><th>Nom</th><th>Catégorie</th><th>Type</th><th>Montant</th><th>Actions</th></tr>`+rows(all,"mixed");
+  latest.innerHTML=`<tr><th>Date</th><th>Nom</th><th>Catégorie</th><th>Type</th><th>Montant</th><th>Actions</th></tr>`+rows(all.slice(0,8),"mixed");
+}
+incomeForm.onsubmit=e=>{e.preventDefault();const item={id:incomeId.value||id(),name:incomeName.value,amount:+incomeAmount.value,date:incomeDate.value,category:incomeCategory.value,note:incomeNote.value};data.incomes=data.incomes.filter(x=>x.id!==item.id).concat(item);incomeForm.reset();incomeId.value="";incomeDate.value=today;save()}
+expenseForm.onsubmit=e=>{e.preventDefault();const item={id:expenseId.value||id(),name:expenseName.value,amount:+expenseAmount.value,date:expenseDate.value,category:expenseCategory.value,type:expenseType.value,payment:expensePayment.value,note:expenseNote.value};data.expenses=data.expenses.filter(x=>x.id!==item.id).concat(item);expenseForm.reset();expenseId.value="";expenseDate.value=today;save()}
+savingForm.onsubmit=e=>{e.preventDefault();data.savings={monthlyGoal:+monthlyGoal.value,percent:+savingPercent.value,globalGoal:+globalGoal.value,current:+currentSaving.value};save()}
+function editItem(type,idv){
+  let x=data.incomes.find(i=>i.id===idv), isInc=!!x; if(!x)x=data.expenses.find(e=>e.id===idv);
+  if(!x)return;
+  if(isInc){incomeId.value=x.id;incomeName.value=x.name;incomeAmount.value=x.amount;incomeDate.value=x.date;incomeCategory.value=x.category;incomeNote.value=x.note||"";document.querySelectorAll(".tab")[1].click()}
+  else{expenseId.value=x.id;expenseName.value=x.name;expenseAmount.value=x.amount;expenseDate.value=x.date;expenseCategory.value=x.category;expenseType.value=x.type;expensePayment.value=x.payment;expenseNote.value=x.note||"";document.querySelectorAll(".tab")[3].click()}
+}
+function delItem(type,idv){if(!confirm("Supprimer ?"))return;data.incomes=data.incomes.filter(x=>x.id!==idv);data.expenses=data.expenses.filter(x=>x.id!==idv);save()}
+function exportData(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.download="mes-finances.json";a.click()}
+function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{data=JSON.parse(r.result);save();alert("Import réussi")}catch{alert("JSON invalide")}};r.readAsText(f)}
+function resetData(){if(confirm("Réinitialiser avec les exemples ?")){localStorage.removeItem(KEY);data=JSON.parse(JSON.stringify(sample));save()}}
+function draw(idc,labels,values){
+  const c=document.getElementById(idc),ctx=c.getContext("2d"),w=c.clientWidth,h=260,r=devicePixelRatio||1;c.width=w*r;c.height=h*r;ctx.scale(r,r);ctx.clearRect(0,0,w,h);
+  const max=Math.max(...values,1), bw=Math.max(18,(w-40)/values.length-10);
+  values.forEach((v,i)=>{const x=20+i*(bw+10),bh=v/max*165,y=200-bh;ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--primary");ctx.fillRect(x,y,bw,bh);ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--muted");ctx.font="12px Arial";ctx.fillText(labels[i].slice(0,10),x,228);ctx.fillText(String(Math.round(v/1000))+"k",x,y-6)})
+}
+function charts(){const s=stats();draw("catChart",data.categories,data.categories.map(c=>sum(s.exp.filter(e=>e.category===c))));draw("compareChart",["Revenus","Charges","Dépenses","Épargne"],[s.ti,s.fixedCharges,s.variableExpense,s.sav])}
+window.onresize=charts;render();
+</script>
+
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+</script>
+
+</body>
+</html>
